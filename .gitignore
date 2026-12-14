@@ -1,7 +1,6 @@
 .env
 .env.*
 !.env.example
-/config/database.php
 /assets/uploads/
 /database/backup/
 /database/backups/

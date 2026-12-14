@@ -51,11 +51,18 @@ The interface pharmacy photo is stored locally at `assets/pharmacy-interior.jpg`
 
 ## Vercel deployment
 
-The root `Dockerfile` uses Vercel's Container runtime to run PHP with Apache. The app still requires a reachable external MySQL database; XAMPP's `127.0.0.1` database is not reachable from Vercel.
+This project deploys as a PHP/Apache container using Vercel's Container runtime. The app requires an external MySQL database; XAMPP's `127.0.0.1` database is not reachable from Vercel.
 
-1. Import `database/schema.sql` into the hosted MySQL database, including the `php_sessions` table, then apply `database/migration_20261214_professional_features.sql` once.
-2. Set `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` in Vercel's Project Environment Variables. Set `SESSION_DRIVER` to `database`.
-3. Sign in to Vercel CLI and deploy this folder with `vercel --prod`, or import the project through Vercel's dashboard.
-4. Create the first admin using `php scripts/create_admin.php` with the hosted database environment variables set locally. Do not commit credentials or paste them into chat.
+1. Create a hosted MySQL database that accepts connections from the Vercel deployment. Import `database/schema.sql`, then apply `database/migration_20261214_professional_features.sql` once and `database/migration_20261214_advanced_operations.sql`.
+2. In Vercel, import this GitHub repository. Use the repository root as the **Root Directory**. Vercel should detect the root `Dockerfile`; if it does not, select **Container** as the **Framework Preset**.
+3. Add these **Project Environment Variables** for every environment you will deploy:
+   - `DB_HOST`: hosted database hostname (not `localhost` or `127.0.0.1`)
+   - `DB_NAME`: database name
+   - `DB_USER`: database username
+   - `DB_PASS`: database password
+   - `SESSION_DRIVER`: `database`
+4. Deploy from the Vercel dashboard, or run `vercel --prod` after linking this repository with the Vercel CLI. Create the first administrator by running `php scripts/create_admin.php` in an environment with the same database variables set.
 
-The Vercel Container runtime is currently in beta. The Docker image serves PHP on port 80 and requires the hosted database to allow connections from the deployment.
+Do not commit database credentials. Vercel container files are temporary: uploaded pharmacy logos and medicine images are not durable across instance replacement. Use external object storage before relying on uploaded files in production.
+
+Vercel's Container runtime is currently in beta. The container serves PHP on port 80, and the hosted database must allow connections from Vercel.
