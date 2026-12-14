@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+/config/database.php
+/assets/uploads/
+/database/backup/
+/database/backups/
+/database/*.sql.gz
+/database/*backup*.sql
+/database/*dump*.sql
+/vendor/
+/node_modules/
+*.log
+Thumbs.db
+.DS_Store
