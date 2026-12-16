@@ -1,0 +1,63 @@
+<div class="page-heading">
+    <div><span class="eyebrow">Stock control</span><h1>Inventory</h1><p class="page-subtitle">Track batch quantities, expiry dates, and every stock movement.</p></div>
+</div>
+<% if (['Admin', 'Pharmacist'].includes(user.role)) { %>
+<section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">Manual stock correction</span><h2>Adjust inventory</h2></div></div>
+    <p class="muted">Use a positive quantity to receive a separately tracked batch, or a negative quantity to reduce a selected batch.</p>
+    <form method="post" action="/inventory" class="form-grid">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <p><label for="adjust-medicine">Medicine</label><select id="adjust-medicine" name="medicine_id" required><option value="">Select medicine</option><% for (const medicine of medicines) { %><option value="<%= medicine.id %>"><%= medicine.name %> (<%= medicine.quantity %> <%= medicine.unit %>)</option><% } %></select></p>
+        <p><label for="adjust-quantity">Quantity change (+ or -)</label><input id="adjust-quantity" type="number" name="quantity_change" step="1" required></p>
+        <p><label for="adjust-batch">Existing batch (for reductions)</label><select id="adjust-batch" name="batch_id"><option value="">Create new batch for addition</option><% for (const batch of batches) { %><option value="<%= batch.id %>"><%= batch.name %> · <%= batch.batch_number %> · <%= batch.quantity %> <%= batch.unit %></option><% } %></select></p>
+        <p><label for="adjust-batch-number">New batch number (for additions)</label><input id="adjust-batch-number" name="batch_number" maxlength="100"></p>
+        <p><label for="adjust-manufacturing">Manufacturing date (optional)</label><input id="adjust-manufacturing" type="date" name="manufacturing_date"></p>
+        <p><label for="adjust-expiry">Expiry date (optional)</label><input id="adjust-expiry" type="date" name="expiry_date"></p>
+        <p><label for="adjust-reason">Reason</label><input id="adjust-reason" name="reason" maxlength="255" required></p>
+        <p class="form-actions"><span></span><button type="submit">Save adjustment</button></p>
+    </form>
+</section>
+<% } %>
+<section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">Batch-level stock</span><h2>Current inventory</h2></div></div>
+    <form method="get" action="/inventory" class="actions inventory-search">
+        <label class="sr-only" for="inventory-search">Search inventory by medicine, SKU, barcode, or batch</label>
+        <input id="inventory-search" type="search" name="q" placeholder="Search medicine, SKU, barcode, or batch" value="<%= search %>">
+        <button type="submit">Search</button>
+        <% if (search) { %><a class="button secondary" href="/inventory">Clear</a><% } %>
+    </form>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Medicine</th><th>SKU / barcode</th><th>Batch</th><th>Manufactured</th><th>Expires</th><th>Batch units</th><th>Medicine total</th><th>Unit cost</th><th>Status</th></tr></thead>
+        <tbody><% for (const batch of batches) {
+            const today = new Date().toISOString().slice(0, 10);
+            const expiry = batch.expiry_date ? String(batch.expiry_date).slice(0, 10) : '';
+            const expired = expiry && expiry < today;
+            const nearExpiry = expiry && !expired && expiry <= new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+            const low = Number(batch.total_quantity) <= Number(batch.low_stock_threshold);
+        %>
+            <tr>
+                <td><%= batch.name %> <span class="muted">(<%= batch.unit %>)</span></td>
+                <td><%= batch.sku || batch.barcode || '—' %></td><td><%= batch.batch_number %></td>
+                <td><%= batch.manufacturing_date || '—' %></td><td><%= expiry || 'Not set' %></td>
+                <td><%= Number(batch.quantity).toLocaleString() %></td><td><%= Number(batch.total_quantity).toLocaleString() %></td>
+                <td><%= money(batch.unit_cost) %></td>
+                <td><% if (expired) { %><span class="status-badge is-inactive">Expired</span><% } else if (nearExpiry) { %><span class="status-badge is-inactive">Near expiry</span><% } else if (low) { %><span class="status-badge is-inactive">Low stock</span><% } else { %><span class="status-badge is-active">In stock</span><% } %></td>
+            </tr>
+        <% } %>
+        <% if (!batches.length) { %><tr><td colspan="9" class="muted"><%= search ? 'No inventory matches this search.' : 'No inventory batches found.' %></td></tr><% } %></tbody>
+    </table></div>
+</section>
+<section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">Audit trail</span><h2>Recent stock movements</h2></div></div>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Type</th><th>Medicine</th><th>Batch</th><th>Change</th><th>Reference</th><th>Reason</th><th>Staff</th><th>Date</th></tr></thead>
+        <tbody><% for (const movement of movements) { %>
+            <tr><td><%= movement.movement_type.charAt(0).toUpperCase() + movement.movement_type.slice(1) %></td>
+                <td><%= movement.medicine_name %></td><td><%= movement.batch_number || '—' %></td>
+                <td class="<%= Number(movement.quantity_delta) < 0 ? 'danger-text' : '' %>"><%= movement.quantity_delta %></td>
+                <td><%= movement.reference_type ? `${movement.reference_type} #${movement.reference_id || ''}` : '—' %></td>
+                <td><%= movement.reason || '—' %></td><td><%= movement.staff_name || 'System' %></td><td><%= movement.created_at %></td></tr>
+        <% } %>
+        <% if (!movements.length) { %><tr><td colspan="8" class="muted"><%= search ? 'No matching stock movements found.' : 'No stock movements recorded.' %></td></tr><% } %></tbody>
+    </table></div>
+</section>

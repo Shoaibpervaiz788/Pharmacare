@@ -1,0 +1,44 @@
+<div class="page-heading">
+    <div><span class="eyebrow">Point of sale</span><h1>Sales and billing</h1><p class="page-subtitle">Create accurate invoices and review recent transactions.</p></div>
+</div>
+<section class="form-card pos-card">
+    <div class="section-heading"><div><span class="eyebrow">New transaction</span><h2>Create a bill</h2></div></div>
+    <% if (!medicines.length) { %><p class="muted">No in-stock, unexpired medicines are currently available to sell.</p><% } else { %>
+    <form method="post" action="/sales" data-pos-form data-currency="<%= appSettings.currency %>" data-tax-rate="<%= Number(taxRate).toFixed(2) %>">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <div class="form-grid">
+            <p><label for="customer-id">Customer record (optional)</label><select id="customer-id" name="customer_id"><option value="">Walk-in customer</option><% for (const customer of customers) { %><option value="<%= customer.id %>"><%= customer.name %><%= customer.phone ? ` · ${customer.phone}` : '' %></option><% } %></select></p>
+            <p><label for="customer-name">Walk-in name (optional)</label><input id="customer-name" name="customer_name" maxlength="150"></p>
+            <p><label>Payment method</label><select name="payment_method"><option>Cash</option><option>Card</option><option>Mobile</option></select></p>
+            <p><label for="sale-discount">Discount amount</label><input id="sale-discount" type="number" step="0.01" min="0" name="discount" value="0.00"></p>
+        </div>
+        <p><label for="medicine-search">Search medicine or scan barcode</label><input id="medicine-search" type="search" data-medicine-search autocomplete="off" placeholder="Type a medicine name or scan its barcode"></p>
+        <div class="table-scroll"><table class="line-items pos-lines" id="sale-lines">
+            <thead><tr><th>Medicine</th><th>Quantity</th><th>Line total</th><th></th></tr></thead>
+            <tbody><tr data-pos-line>
+                <td><select class="pos-medicine-select" name="medicine_id[]" required><option value="">Select medicine</option><% for (const medicine of medicines) { %><option value="<%= medicine.id %>" data-barcode="<%= medicine.barcode || '' %>" data-price="<%= medicine.unit_price %>"><%= medicine.name %> — <%= money(medicine.unit_price) %> (stock <%= medicine.quantity %>)</option><% } %></select></td>
+                <td><input type="number" name="quantity[]" min="1" value="1" required></td><td data-line-total><%= money(0) %></td>
+                <td><button class="danger" type="button" data-remove-row="#sale-lines tbody tr">Remove</button></td>
+            </tr></tbody>
+        </table></div>
+        <template id="sale-line-template"><tr data-pos-line>
+            <td><select class="pos-medicine-select" name="medicine_id[]" required><option value="">Select medicine</option><% for (const medicine of medicines) { %><option value="<%= medicine.id %>" data-barcode="<%= medicine.barcode || '' %>" data-price="<%= medicine.unit_price %>"><%= medicine.name %> — <%= money(medicine.unit_price) %> (stock <%= medicine.quantity %>)</option><% } %></select></td>
+            <td><input type="number" name="quantity[]" min="1" value="1" required></td><td data-line-total><%= money(0) %></td>
+            <td><button class="danger" type="button" data-remove-row="#sale-lines tbody tr">Remove</button></td>
+        </tr></template>
+        <div class="pos-summary" aria-live="polite">
+            <div><span>Subtotal</span><strong data-subtotal><%= money(0) %></strong></div><div><span>Discount</span><strong data-discount-total><%= money(0) %></strong></div>
+            <div><span>Tax (<%= Number(taxRate).toFixed(2) %>%)</span><strong data-tax-total><%= money(0) %></strong></div>
+            <div class="pos-grand-total"><span>Grand total</span><strong data-grand-total><%= money(0) %></strong></div>
+        </div>
+        <p><button type="button" class="secondary" data-add-row="#sale-lines" data-template="#sale-line-template">Add line</button> <button type="submit">Complete sale</button></p>
+    </form>
+    <% } %>
+</section>
+<section class="panel">
+    <h2>Recent sales</h2>
+    <div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Cashier</th><th>Date</th><th>Total</th></tr></thead>
+        <tbody><% for (const sale of sales) { %><tr><td><a href="/sales?invoice=<%= sale.id %>">#<%= sale.id %></a></td><td><%= sale.customer_name || 'Walk-in' %></td><td><%= sale.cashier %></td><td><%= sale.created_at %></td><td><%= money(sale.total) %></td></tr><% } %>
+        <% if (!sales.length) { %><tr><td colspan="5" class="muted">No sales recorded.</td></tr><% } %></tbody>
+    </table></div>
+</section>

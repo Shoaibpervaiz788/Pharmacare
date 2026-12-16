@@ -1,0 +1,31 @@
+<h1>Supplier management</h1>
+<section class="form-card">
+    <h2><%= editSupplier ? 'Update supplier' : 'Add supplier' %></h2>
+    <form method="post" action="/suppliers">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <input type="hidden" name="action" value="<%= editSupplier ? 'update' : 'create' %>">
+        <% if (editSupplier) { %><input type="hidden" name="id" value="<%= editSupplier.id %>"><% } %>
+        <div class="form-grid">
+            <p><label>Supplier name</label><input name="name" required maxlength="150" value="<%= editSupplier?.name || '' %>"></p>
+            <p><label>Contact person</label><input name="contact_person" maxlength="120" value="<%= editSupplier?.contact_person || '' %>"></p>
+            <p><label>Phone</label><input name="phone" maxlength="40" value="<%= editSupplier?.phone || '' %>"></p>
+            <p><label>Email</label><input type="email" name="email" maxlength="190" value="<%= editSupplier?.email || '' %>"></p>
+            <p><label>Address</label><input name="address" maxlength="255" value="<%= editSupplier?.address || '' %>"></p>
+        </div>
+        <button type="submit"><%= editSupplier ? 'Save changes' : 'Add supplier' %></button>
+        <% if (editSupplier) { %> <a class="button secondary" href="/suppliers">Cancel</a><% } %>
+    </form>
+</section>
+<section class="panel"><div class="table-scroll"><table>
+    <thead><tr><th>Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Address</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody><% for (const supplier of suppliers) { %><tr>
+        <td><%= supplier.name %></td><td><%= supplier.contact_person || '—' %></td><td><%= supplier.phone || '—' %></td>
+        <td><%= supplier.email || '—' %></td><td><%= supplier.address || '—' %></td><td><%= supplier.is_active ? 'Active' : 'Inactive' %></td>
+        <td><% if (supplier.is_active) { %><div class="actions"><a href="/suppliers?edit=<%= supplier.id %>">Edit</a>
+            <form method="post" action="/suppliers" onsubmit="return confirm('Deactivate this supplier?')">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken %>"><input type="hidden" name="action" value="deactivate"><input type="hidden" name="id" value="<%= supplier.id %>">
+                <button class="danger" type="submit">Deactivate</button>
+            </form></div><% } %></td>
+    </tr><% } %>
+    <% if (!suppliers.length) { %><tr><td colspan="7" class="muted">No suppliers recorded.</td></tr><% } %></tbody>
+</table></div></section>

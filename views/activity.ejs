@@ -1,0 +1,15 @@
+<div class="page-heading">
+    <div><span class="eyebrow">Audit trail</span><h1>Activity log</h1><p class="page-subtitle">A record of recent changes and business actions by staff.</p></div>
+</div>
+<section class="panel">
+    <div class="table-scroll"><table>
+        <thead><tr><th>Date and time</th><th>Staff member</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+        <tbody><% for (const log of logs) { %><tr>
+            <td><%= log.created_at %></td><td><%= log.staff_name || 'Former staff member' %></td>
+            <td><%= log.action.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase()) %></td>
+            <td><%= log.entity_type.charAt(0).toUpperCase() + log.entity_type.slice(1) %><%= log.entity_id ? ` #${log.entity_id}` : '' %></td>
+            <td><%= log.details || '—' %></td>
+        </tr><% } %>
+        <% if (!logs.length) { %><tr><td colspan="5" class="muted">No activity recorded yet.</td></tr><% } %></tbody>
+    </table></div>
+</section>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= pageTitle %> | <%= appSettings.pharmacy_name %></title>
+    <script>
+        (function () {
+            var theme = 'light';
+            try {
+                var savedTheme = localStorage.getItem('pharmacare-theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    theme = savedTheme;
+                }
+            } catch (error) {
+                console.warn('PharmaCare could not read the saved theme preference.', error);
+            }
+            document.documentElement.dataset.theme = theme;
+        }());
+    </script>
+    <link rel="stylesheet" href="/assets/style.css?v=20261217-4">
+</head>
+<body class="<%= user ? 'app-body' : 'auth-body' %>">
+<%- include('partials/header') %>
+<main class="container">
+    <% if (flash.success) { %><div class="notice success"><%= flash.success %></div><% } %>
+    <% if (flash.error) { %><div class="notice error"><%= flash.error %></div><% } %>
+    <%- body %>
+</main>
+<footer class="footer">
+    <span><%= appSettings.pharmacy_name %> Pharmacy Management System</span>
+    <span>&copy; <%= new Date().getFullYear() %></span>
+</footer>
+<script src="/assets/app.js?v=20261217-4"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<div class="page-heading no-print">
+    <h1>Invoice #<%= invoiceId %></h1>
+    <button type="button" onclick="window.print()">Print invoice</button>
+</div>
+<section class="panel receipt-layout receipt-<%= appSettings.receipt_format %>">
+    <% if (appSettings.pharmacy_logo_path) { %><img class="receipt-logo" src="/<%= appSettings.pharmacy_logo_path %>" alt=""><% } %>
+    <h1><%= appSettings.pharmacy_name %></h1>
+    <% if (appSettings.pharmacy_address) { %><p><%= appSettings.pharmacy_address %></p><% } %>
+    <% if (appSettings.pharmacy_phone) { %><p><%= appSettings.pharmacy_phone %></p><% } %>
+    <p>Invoice #<%= invoiceId %><br>Issued: <%= invoice.created_at %><br>Cashier: <%= invoice.cashier %><br>Customer: <%= invoice.customer_name || 'Walk-in' %></p>
+    <table><thead><tr><th>Medicine</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead>
+        <tbody><% for (const item of items) { %><tr><td><%= item.name %></td><td><%= item.quantity %> <%= item.unit %></td><td><%= money(item.unit_price) %></td><td><%= money(item.line_total) %></td></tr><% } %></tbody>
+    </table>
+    <p class="right">Subtotal: <%= money(invoice.subtotal) %><br>Discount: <%= money(invoice.discount) %><br>
+        Tax (<%= Number(invoice.tax_rate).toFixed(2) %>%): <%= money(invoice.tax_amount) %><br>
+        <strong>Amount paid: <%= money(invoice.total) %></strong><br>Payment: <%= invoice.payment_method || '—' %></p>
+    <% if (appSettings.invoice_footer) { %><p class="invoice-footer"><%= appSettings.invoice_footer %></p><% } %>
+</section>

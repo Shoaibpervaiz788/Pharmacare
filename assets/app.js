@@ -164,3 +164,14 @@ document.addEventListener('keydown', function (event) {
         event.target.dispatchEvent(new Event('input', { bubbles: true }));
     }
 });
+
+document.querySelectorAll('[data-google-signin]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+        const remember = document.querySelector('[data-remember-me]');
+        if (!remember || !remember.checked) {
+            return;
+        }
+        event.preventDefault();
+        window.location.href = link.getAttribute('href') + '?remember=1';
+    });
+});

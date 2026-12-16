@@ -1,0 +1,45 @@
+<div class="page-heading">
+    <div><span class="eyebrow">Team &amp; access</span><h1>User management</h1><p class="page-subtitle">Create staff accounts and manage access to your pharmacy workspace.</p></div>
+    <span class="date-chip">Admin managed</span>
+</div>
+<section class="form-card user-form-card">
+    <div class="user-form-visual">
+        <img src="/assets/pharmacy-interior.jpg" alt="Modern pharmacy interior">
+        <div class="user-form-visual-copy"><span>TEAM ACCESS</span><h2>Build your trusted team.</h2><p>Give each staff member the right access for their role.</p></div>
+    </div>
+    <div class="user-form-content">
+        <span class="eyebrow"><%= editUser ? 'Update staff access' : 'Secure account setup' %></span>
+        <h2><%= editUser ? 'Update user' : 'Create a staff account' %></h2>
+        <p class="auth-hint">Only administrators can add or update staff accounts.</p>
+        <form method="post" action="/users">
+            <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+            <input type="hidden" name="action" value="<%= editUser ? 'update' : 'create' %>">
+            <% if (editUser) { %><input type="hidden" name="id" value="<%= editUser.id %>"><% } %>
+            <div class="form-grid">
+                <p><label for="user-name">Full name</label><input id="user-name" name="name" maxlength="120" placeholder="Staff member name" required value="<%= editUser?.name || '' %>"></p>
+                <p><label for="user-email">Work email</label><input id="user-email" type="email" name="email" placeholder="name@pharmacy.com" required value="<%= editUser?.email || '' %>"></p>
+                <p><label for="user-role">Access role</label><select id="user-role" name="role" required><% for (const role of roles) { %><option value="<%= role %>" <%= (editUser?.role || 'Cashier') === role ? 'selected' : '' %>><%= role %></option><% } %></select></p>
+                <p><label for="user-password">Temporary password <%= editUser ? '(optional)' : '' %></label><input id="user-password" type="password" name="password" placeholder="<%= editUser ? 'Leave blank to keep current' : 'Set an initial password' %>" <%= editUser ? '' : 'required' %> minlength="8" maxlength="72" autocomplete="new-password"></p>
+            </div>
+            <div class="actions user-form-actions">
+                <button type="submit"><%= editUser ? 'Save changes' : 'Create account' %></button>
+                <% if (editUser) { %><a class="button secondary" href="/users">Cancel</a><% } %>
+            </div>
+        </form>
+    </div>
+</section>
+<section class="panel">
+    <div class="section-heading"><div><span class="eyebrow">Account directory</span><h2>Team members</h2></div><span class="date-chip"><%= users.length.toLocaleString() %> total</span></div>
+    <div class="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody><% for (const member of users) { %><tr>
+            <td><strong><%= member.name %></strong></td><td><%= member.email %></td><td><span class="role-badge"><%= member.role %></span></td>
+            <td><span class="status-badge <%= member.is_active ? 'is-active' : 'is-inactive' %>"><%= member.is_active ? 'Active' : 'Inactive' %></span></td><td><%= member.created_at %></td>
+            <td><div class="actions"><a href="/users?edit=<%= member.id %>">Edit</a>
+                <% if (Number(member.id) !== Number(user.id)) { %><form method="post" action="/users" onsubmit="return confirm('Change this account status?')">
+                    <input type="hidden" name="csrf_token" value="<%= csrfToken %>"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<%= member.id %>">
+                    <button class="<%= member.is_active ? 'danger' : '' %>" type="submit"><%= member.is_active ? 'Deactivate' : 'Activate' %></button>
+                </form><% } %>
+            </div></td>
+        </tr><% } %></tbody>
+    </table></div>
+</section>

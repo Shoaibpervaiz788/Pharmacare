@@ -1,0 +1,28 @@
+{
+  "name": "pharmacare",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "create-admin": "node scripts/create_admin.js",
+    "build": "node --check api/index.js && node --check scripts/create_admin.js && node scripts/build.js",
+    "vercel-build": "npm run build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.2",
+    "google-auth-library": "^11.4.1",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.2",
+    "mysql2": "^3.14.4"
+  }
+}

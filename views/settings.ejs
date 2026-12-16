@@ -1,0 +1,23 @@
+<div class="page-heading">
+    <div><span class="eyebrow">Workspace setup</span><h1>Pharmacy settings</h1><p class="page-subtitle">Configure the pharmacy identity and receipt details used across the system.</p></div>
+</div>
+<section class="form-card">
+    <form method="post" action="/settings" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <div class="form-grid">
+            <p><label for="pharmacy-name">Pharmacy name</label><input id="pharmacy-name" name="pharmacy_name" maxlength="150" required value="<%= appSettings.pharmacy_name %>"></p>
+            <p><label for="pharmacy-phone">Phone</label><input id="pharmacy-phone" name="pharmacy_phone" maxlength="40" value="<%= appSettings.pharmacy_phone %>"></p>
+            <p><label for="pharmacy-address">Address</label><input id="pharmacy-address" name="pharmacy_address" maxlength="255" value="<%= appSettings.pharmacy_address %>"></p>
+            <p><label for="currency">Currency code</label><input id="currency" name="currency" maxlength="3" pattern="[A-Za-z]{3}" required value="<%= appSettings.currency %>"></p>
+            <p><label for="tax-rate">Sales tax rate (%)</label><input id="tax-rate" type="number" name="tax_rate" min="0" max="100" step="0.01" required value="<%= appSettings.tax_rate %>"><small class="muted">Applied after discounts and saved with each invoice. Enter 0 to disable tax.</small></p>
+            <p><label for="receipt-format">Receipt format</label><select id="receipt-format" name="receipt_format">
+                <option value="standard" <%= appSettings.receipt_format === 'standard' ? 'selected' : '' %>>Standard</option>
+                <option value="compact" <%= appSettings.receipt_format === 'compact' ? 'selected' : '' %>>Compact</option>
+            </select></p>
+            <p><label for="invoice-footer">Invoice footer</label><input id="invoice-footer" name="invoice_footer" maxlength="255" value="<%= appSettings.invoice_footer %>"></p>
+            <p><label for="pharmacy-logo">Pharmacy logo (JPEG, PNG, or WebP; max 2 MB)</label><input id="pharmacy-logo" type="file" name="pharmacy_logo" accept="image/jpeg,image/png,image/webp"></p>
+        </div>
+        <% if (appSettings.pharmacy_logo_path) { %><p class="settings-logo"><span class="muted">Current logo</span><img src="/<%= appSettings.pharmacy_logo_path %>" alt="Current pharmacy logo"></p><% } %>
+        <button type="submit">Save settings</button>
+    </form>
+</section>

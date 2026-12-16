@@ -1,68 +1,68 @@
 # PharmaCare Pharmacy Management System
 
-A PHP 8+ and MySQL pharmacy management application designed for XAMPP or a PHP/MySQL web server.
+PharmaCare is a Node.js/Express and MySQL pharmacy management application. The existing stylesheet, browser JavaScript, and design assets are retained; server-rendered pages and business operations run in Node.js.
 
-## Setup
+## Local setup
 
-1. Start Apache and MySQL in XAMPP.
-2. For a new installation, import `database/schema.sql` in phpMyAdmin (or run it with the MySQL client).
-3. Configure database access in `config/database.php`, or set `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` in the PHP environment.
-4. Create the first administrator with `php scripts/create_admin.php`.
-5. Apply `database/migration_20261214_professional_features.sql` once to add batches, customers, settings, inventory history, and activity logging.
-6. Apply `database/migration_20261214_advanced_operations.sql` to add medicine profiles and invoice tax snapshots. This migration is safe to rerun.
-7. Serve the project through Apache and sign in using the administrator credentials.
+Requirements: Node.js 20+ and a MySQL 8-compatible server (XAMPP MySQL is supported).
 
-With the folder at `C:\xampp\htdocs\medicare pharrmacy project`, open [http://localhost/medicare%20pharrmacy%20project/login.php](http://localhost/medicare%20pharrmacy%20project/login.php).
+1. Start MySQL in XAMPP. Apache is not required.
+2. Import `database/schema.sql` into MySQL.
+3. Apply `database/migration_20261214_professional_features.sql` once.
+4. Apply `database/migration_20261214_advanced_operations.sql`.
+5. Apply `database/migration_node_backend.sql`.
+6. Apply `database/migration_google_oauth.sql` to add secure Google account links.
+7. Copy `.env.example` to `.env` and set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, and a random `SESSION_SECRET` of at least 32 characters.
+8. Run `npm install`, then `npm run build`.
+9. Create the initial administrator with `npm run create-admin`.
+10. Run `npm start` and open [http://localhost:3000](http://localhost:3000).
 
-### Upgrade an existing installation
+`npm test` runs the focused unit tests. Do not commit `.env` or database credentials.
 
-1. Make and verify a full MySQL backup before changing the schema.
-2. Apply `database/migration_20261214_professional_features.sql` once. It is an additive migration; it retains existing records and seeds an opening batch from each medicine's current aggregate stock.
-3. Apply `database/migration_20261214_advanced_operations.sql`. It adds optional generic/brand/description/image fields and zero-default tax fields without changing existing records, and it can be rerun safely.
-4. Do not apply the professional-features migration a second time: its `ALTER TABLE` statements are intentionally not repeatable.
-5. Existing sales remain available, but historical sale lines do not have reliable batch cost snapshots. Estimated-profit reports therefore include only invoices whose sale lines all have recorded costs.
+### Existing installation
 
-On XAMPP, create a database backup before migrations or routine maintenance:
+Back up MySQL before applying schema changes. Keep existing tables and records; apply the professional-features migration once, then the repeatable advanced-operations migration, followed by the additive Node backend migration. The Node version reads the same users, medicine, sales, supplier, purchase, and settings tables. It adds `node_sessions` for server-side login sessions and `stored_uploads` for durable logos and medicine images. The legacy `php_sessions` table is left in place and can be dropped manually after confirming that no PHP deployment uses it.
 
-```powershell
-C:\xampp\mysql\bin\mysqldump.exe -u root --single-transaction --result-file="C:\xampp\pharmacare-backup.sql" pharmacare
-```
-
-If your MySQL root account has a password, add `-p` and enter it at the prompt. Store the backup outside the public web folder.
+Existing password hashes remain usable. New and changed passwords are hashed with bcrypt. Account requests made through Create account are created as inactive Cashier accounts and cannot sign in until an Admin activates them in Team &amp; access. Google sign-in uses Google's OAuth 2.0 authorization-code flow with state, nonce, PKCE, verified ID-token signatures, and server-side sessions. Existing users are linked by verified email, and new Google users follow the same Admin-approval flow.
 
 ## Modules
 
-- **Authentication:** email/password login, session logout, role-based page access.
-- **Dashboard:** database-backed stock, revenue, profit, supplier/customer counts, weekly sales and six-month revenue/profit charts, and low-stock/expiry alerts.
-- **Medicine and inventory management:** optional medicine photos, generic/brand names and descriptions; auto-generated `MED-000001`-style SKUs; search and category filters; medicine details and batch history; batch-level stock, adjustments, stock movement history, low-stock alerts, and expiry tracking.
-- **Billing and sales:** POS search/barcode input, discounts, configurable tax, walk-in or registered customers, multiple payment methods, FEFO batch allocation, expired-stock prevention, transactional stock updates, and printable invoices.
-- **Purchases and suppliers:** supplier purchases create batches and stock movements transactionally; supplier contact records are maintained.
-- **Customers:** customer records, spend totals, and linked purchase history; registration is optional at checkout.
-- **Reports and notifications:** date-filtered daily/weekly/monthly/yearly sales, top-selling medicines, supplier purchases, batch inventory valuation, expiry lists, and estimated profit. CSV exports open in spreadsheet software; browser print supports saving reports as PDF. The notification center summarizes live stock/expiry alerts and recent sales, purchases, and adjustments.
-- **Settings:** pharmacy identity, contact details, currency, logo, and receipt layout/footer.
-- **Interface theme:** responsive navy-and-teal workspace with an accessible light/dark switch. The selected theme is saved in the current browser and also applies to the sign-in screen.
-- **User management and audit:** role-based access, session timeout, CSRF-protected forms, password hashing, self-service password changes, and a recent activity log.
+- Authentication, logout, session expiry, CSRF protection, and role-based access.
+- Welcome page, password sign-in, approval-based account requests, and optional real Google sign-in.
+- Database-backed dashboard, medicine catalog, batch inventory, adjustments, and expiry alerts.
+- Sales/POS, discounts, tax, customer selection, payment methods, FEFO stock allocation, and printable invoices.
+- Supplier purchases, customer history, user management, settings, notifications, audit log, and filtered/CSV reports.
+- Responsive navy-and-teal interface, existing light/dark theme behavior, and original `assets/style.css` and `assets/app.js`.
 
-## Notes
+The pharmacy photo remains local at `assets/pharmacy-interior.jpg`. Uploaded logos and medicine images are stored in MySQL so that Vercel's ephemeral filesystem does not lose them.
 
-Configure HTTPS for deployed systems and back up the MySQL database regularly. Returns are not currently exposed as a staff workflow; historical or unavailable data is not synthesized for dashboard or profit figures.
+## Environment variables
 
-The interface pharmacy photo is stored locally at `assets/pharmacy-interior.jpg`; the app does not fetch it from an external image service at runtime.
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DB_HOST` | Yes | Reachable MySQL hostname; not localhost on Vercel |
+| `DB_PORT` | No | MySQL port; defaults to `3306` |
+| `DB_NAME` | Yes | Database name, normally `pharmacare` |
+| `DB_USER` | Yes | Database username |
+| `DB_PASS` | Yes | Database password |
+| `SESSION_SECRET` | Yes | At least 32 random characters for signing persistent session cookies |
+| `DB_SSL` | No | Set `true` to enable verified TLS for MySQL |
+| `DB_SSL_CA` | No | Optional TLS CA certificate; use `\n` for line breaks |
+| `PORT` | No | Local HTTP port; defaults to `3000` |
+| `GOOGLE_CLIENT_ID` | Required for Google sign-in | Google OAuth 2.0 Web application client ID |
+| `GOOGLE_CLIENT_SECRET` | Required for Google sign-in | OAuth client secret; server-side only, never included in browser code |
+| `GOOGLE_REDIRECT_URI` | Required for Google sign-in | Exact callback URL registered in Google Cloud, e.g. `http://localhost:3000/auth/google/callback`; required explicitly on Vercel |
+
+Use the same production variables in the one-off environment used to create the initial admin account.
+The login page's **Remember me** option uses a secure, HTTP-only, same-site session cookie for up to 30 days; without it, the session expires after 30 minutes of inactivity. Google OAuth uses a server-side authorization-code flow and does not require browser JavaScript origins, though you may add the site origins in Google Cloud for future browser-based sign-in.
 
 ## Vercel deployment
 
-This project deploys as a PHP/Apache container using Vercel's Container runtime. The app requires an external MySQL database; XAMPP's `127.0.0.1` database is not reachable from Vercel.
+1. Create a hosted MySQL database that is reachable from Vercel and supports MySQL 8-compatible SQL. Do not use XAMPP's localhost database.
+2. Import `database/schema.sql`, then run `database/migration_20261214_professional_features.sql` once, `database/migration_20261214_advanced_operations.sql`, `database/migration_node_backend.sql`, and `database/migration_google_oauth.sql` against that database.
+3. Import the repository into Vercel with the repository root as the root directory.
+4. Add `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, and a unique `SESSION_SECRET` under **Project Settings → Environment Variables**. For Google sign-in, also set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` to the production callback URL (`https://your-domain/auth/google/callback`); register that exact callback in the Google Cloud OAuth client. Do not rely on Vercel preview URLs as callbacks. Configure `DB_SSL=true` and `DB_SSL_CA` if your host requires a custom CA certificate.
+5. Deploy. `vercel.json` routes application requests to the Node.js function; the function serves the existing frontend assets and EJS-rendered pages.
+6. Create the first Admin by running `npm run create-admin` locally with the production database variables loaded. Restrict access to those credentials and rotate temporary credentials after setup.
 
-1. Create a hosted MySQL database that accepts connections from the Vercel deployment. Import `database/schema.sql`, then apply `database/migration_20261214_professional_features.sql` once and `database/migration_20261214_advanced_operations.sql`.
-2. In Vercel, import this GitHub repository and use the repository root as the **Root Directory**. `vercel.json` routes all requests to the `Dockerfile` container service.
-3. Add these **Project Environment Variables** for every environment you will deploy:
-   - `DB_HOST`: hosted database hostname (not `localhost` or `127.0.0.1`)
-   - `DB_NAME`: database name
-   - `DB_USER`: database username
-   - `DB_PASS`: database password
-   - `SESSION_DRIVER`: `database`
-4. Deploy from the Vercel dashboard, or run `vercel --prod` after linking this repository with the Vercel CLI. Create the first administrator by running `php scripts/create_admin.php` in an environment with the same database variables set.
-
-Do not commit database credentials. Vercel container files are temporary: uploaded pharmacy logos and medicine images are not durable across instance replacement. Use external object storage before relying on uploaded files in production.
-
-Vercel's Container runtime is currently in beta. The container serves PHP on port 80; remove any custom `PORT` environment variable unless the Apache listener is changed to match it. The hosted database must allow connections from Vercel.
+Vercel's function filesystem is ephemeral; user-uploaded images are kept in MySQL instead. Use HTTPS in production and configure the database firewall to accept only trusted connections.

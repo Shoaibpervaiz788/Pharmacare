@@ -1,18 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "pharmacare": {
-      "root": ".",
-      "runtime": "container",
-      "entrypoint": "Dockerfile"
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "views/**,assets/**"
     }
   },
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": {
-        "service": "pharmacare"
-      }
+      "destination": "/api/index"
     }
   ]
 }

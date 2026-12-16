@@ -1,0 +1,23 @@
+<div class="page-heading">
+    <div><span class="eyebrow">Live inventory and activity</span><h1>Notifications</h1><p class="page-subtitle">Current stock and expiry alerts, plus sales, purchases, and adjustments from the last 24 hours. Counts are live, not unread.</p></div>
+    <span class="date-chip"><%= notificationTotal.toLocaleString() %> active</span>
+</div>
+<section class="notification-list" aria-label="Recent alerts and activity">
+    <% for (const notification of notifications) { %>
+        <article class="notification-card notification-<%= notification.tone %>">
+            <span class="notification-icon" aria-hidden="true"><%= notification.tone === 'danger' || notification.tone === 'warning' ? '!' : '•' %></span>
+            <div class="notification-copy">
+                <div class="notification-meta"><span><%= notification.type %></span>
+                    <% if (notification.title === 'Low stock') { %><span>Active now</span>
+                    <% } else if (notification.type === 'Expiry') { %><time datetime="<%= String(notification.created_at).slice(0, 10) %>">Expiry <%= new Date(notification.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) %></time>
+                    <% } else { %><time datetime="<%= new Date(notification.created_at).toISOString() %>"><%= new Date(notification.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></time><% } %>
+                </div>
+                <h2><%= notification.title %></h2><p><%= notification.message %></p>
+            </div>
+            <a class="button secondary" href="<%= notification.url %>">Review</a>
+        </article>
+    <% } %>
+    <% if (!notifications.length) { %>
+        <div class="panel notification-empty"><span class="notification-empty-icon" aria-hidden="true">✓</span><h2>You’re all caught up</h2><p>No current stock or expiry alerts, and no recent activity to review.</p></div>
+    <% } %>
+</section>

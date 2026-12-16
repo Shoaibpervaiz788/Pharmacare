@@ -1,0 +1,79 @@
+<h1>Medicine management</h1>
+<section class="form-card">
+    <h2><%= editMedicine ? 'Update medicine' : 'Add medicine' %></h2>
+    <form method="post" action="/medicines" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <input type="hidden" name="action" value="<%= editMedicine ? 'update' : 'create' %>">
+        <% if (editMedicine) { %><input type="hidden" name="id" value="<%= editMedicine.id %>"><% } %>
+        <div class="form-grid">
+            <p><label for="medicine-name">Name</label><input id="medicine-name" name="name" maxlength="150" required value="<%= editMedicine?.name || '' %>"></p>
+            <p><label for="medicine-generic">Generic name</label><input id="medicine-generic" name="generic_name" maxlength="150" value="<%= editMedicine?.generic_name || '' %>"></p>
+            <p><label for="medicine-brand">Brand name</label><input id="medicine-brand" name="brand_name" maxlength="150" value="<%= editMedicine?.brand_name || '' %>"></p>
+            <p><label for="medicine-category">Category</label><select id="medicine-category" name="category_id"><option value="">Uncategorized</option>
+                <% for (const category of categories) { %><option value="<%= category.id %>" <%= Number(editMedicine?.category_id || 0) === Number(category.id) ? 'selected' : '' %>><%= category.name %></option><% } %>
+            </select></p>
+            <p><label for="medicine-sku">SKU</label><input id="medicine-sku" name="sku" maxlength="80" placeholder="Leave blank to generate automatically" value="<%= editMedicine?.sku || '' %>"><small class="muted">If left blank, a unique SKU is assigned when you save.</small></p>
+            <p><label for="medicine-barcode">Barcode</label><input id="medicine-barcode" name="barcode" maxlength="100" value="<%= editMedicine?.barcode || '' %>"></p>
+            <p><label for="medicine-image">Medicine image (JPEG, PNG, or WebP; max 3 MB)</label><input id="medicine-image" type="file" name="image" accept="image/jpeg,image/png,image/webp"><% if (editMedicine?.image_path) { %><img class="medicine-thumbnail medicine-form-image" src="/<%= editMedicine.image_path %>" alt="Current medicine image"><% } %></p>
+            <p class="form-grid-full"><label for="medicine-description">Description</label><textarea id="medicine-description" name="description" rows="3" maxlength="5000"><%= editMedicine?.description || '' %></textarea></p>
+            <p><label for="medicine-unit">Unit</label><input id="medicine-unit" name="unit" maxlength="40" required value="<%= editMedicine?.unit || 'unit' %>"></p>
+            <p><label for="purchase-price">Purchase price per unit</label><input id="purchase-price" type="number" step="0.01" min="0" name="purchase_price" required value="<%= editMedicine?.purchase_price ?? '0.00' %>"></p>
+            <p><label for="selling-price">Selling price per unit</label><input id="selling-price" type="number" step="0.01" min="0" name="unit_price" required value="<%= editMedicine?.unit_price ?? '0.00' %>"></p>
+            <p><label for="stock-threshold">Low-stock threshold</label><input id="stock-threshold" type="number" min="0" name="low_stock_threshold" required value="<%= editMedicine?.low_stock_threshold ?? '10' %>"></p>
+            <% if (editMedicine) { %>
+                <p><label>Stock units</label><input value="<%= editMedicine.quantity %>" readonly></p>
+                <p><label>Earliest batch expiry</label><input value="<%= editMedicine.expiry_date || 'Not set' %>" readonly></p>
+                <p class="muted">Stock quantities and expiry dates are batch-managed in Inventory and Purchases.</p>
+            <% } else { %>
+                <p><label for="initial-stock">Initial stock units</label><input id="initial-stock" type="number" min="0" name="quantity" required value="0"></p>
+                <p><label for="batch-number">Initial batch number</label><input id="batch-number" name="batch_number" maxlength="100"></p>
+                <p><label for="manufacturing-date">Manufacturing date</label><input id="manufacturing-date" type="date" name="manufacturing_date"></p>
+                <p><label for="expiry-date">Expiry date</label><input id="expiry-date" type="date" name="expiry_date"></p>
+            <% } %>
+        </div>
+        <button type="submit"><%= editMedicine ? 'Save changes' : 'Add medicine' %></button>
+        <% if (editMedicine) { %> <a class="button secondary" href="/medicines">Cancel</a><% } %>
+    </form>
+</section>
+<section class="panel">
+    <form method="get" action="/medicines" class="actions medicine-filters">
+        <input type="search" name="q" placeholder="Search name, generic, brand, barcode, or SKU" value="<%= search %>">
+        <select name="category_id" aria-label="Filter by category"><option value="0">All categories</option><% for (const category of categories) { %><option value="<%= category.id %>" <%= categoryFilter === Number(category.id) ? 'selected' : '' %>><%= category.name %></option><% } %></select>
+        <button type="submit">Filter</button>
+    </form>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Medicine</th><th>Category</th><th>SKU / barcode</th><th>Stock</th><th>Price</th><th>Earliest expiry</th><th>Actions</th></tr></thead>
+        <tbody><% for (const medicine of medicines) { %>
+            <tr>
+                <td class="medicine-name-cell"><% if (medicine.image_path) { %><img class="medicine-thumbnail" src="/<%= medicine.image_path %>" alt=""><% } %><span><strong><%= medicine.name %></strong><% if (medicine.generic_name || medicine.brand_name) { %><small><%= [medicine.generic_name, medicine.brand_name].filter(Boolean).join(' · ') %></small><% } %></span></td>
+                <td><%= medicine.category || '—' %></td><td><%= medicine.sku || medicine.barcode || '—' %></td>
+                <td><%= medicine.quantity %> <%= medicine.unit %></td><td><%= money(medicine.unit_price) %></td><td><%= medicine.expiry_date || '—' %></td>
+                <td class="actions"><a href="/medicines?view=<%= medicine.id %>">Details</a><a href="/medicines?edit=<%= medicine.id %>">Edit</a>
+                    <form method="post" action="/medicines" onsubmit="return confirm('Deactivate this medicine?')">
+                        <input type="hidden" name="csrf_token" value="<%= csrfToken %>"><input type="hidden" name="action" value="deactivate"><input type="hidden" name="id" value="<%= medicine.id %>">
+                        <button class="danger" type="submit">Deactivate</button>
+                    </form>
+                </td>
+            </tr>
+        <% } %>
+        <% if (!medicines.length) { %><tr><td colspan="7" class="muted">No active medicines found.</td></tr><% } %></tbody>
+    </table></div>
+</section>
+<% if (viewMedicine) { %>
+<section class="panel medicine-detail">
+    <div class="section-heading"><div><span class="eyebrow">Medicine details</span><h2><%= viewMedicine.name %></h2></div><a class="button secondary" href="/medicines">Close</a></div>
+    <% if (viewMedicine.image_path) { %><img class="medicine-detail-image" src="/<%= viewMedicine.image_path %>" alt="<%= viewMedicine.name %>"><% } %>
+    <dl class="medicine-details">
+        <div><dt>Generic name</dt><dd><%= viewMedicine.generic_name || '—' %></dd></div><div><dt>Brand</dt><dd><%= viewMedicine.brand_name || '—' %></dd></div>
+        <div><dt>Category</dt><dd><%= viewMedicine.category || '—' %></dd></div><div><dt>Barcode</dt><dd><%= viewMedicine.barcode || '—' %></dd></div>
+        <div><dt>Purchase price</dt><dd><%= money(viewMedicine.purchase_price) %></dd></div><div><dt>Selling price</dt><dd><%= money(viewMedicine.unit_price) %></dd></div>
+        <div><dt>Stock</dt><dd><%= Number(viewMedicine.quantity).toLocaleString() %> <%= viewMedicine.unit %></dd></div><div><dt>Minimum stock</dt><dd><%= Number(viewMedicine.low_stock_threshold).toLocaleString() %></dd></div>
+        <div><dt>Description</dt><dd><%= viewMedicine.description || '—' %></dd></div>
+    </dl>
+    <h3>Batch history</h3>
+    <div class="table-scroll"><table><thead><tr><th>Batch</th><th>Manufactured</th><th>Expires</th><th>Quantity</th><th>Unit cost</th></tr></thead>
+        <tbody><% for (const batch of viewMedicine.batches) { %><tr><td><%= batch.batch_number %></td><td><%= batch.manufacturing_date || '—' %></td><td><%= batch.expiry_date || '—' %></td><td><%= Number(batch.quantity).toLocaleString() %> <%= viewMedicine.unit %></td><td><%= money(batch.unit_cost) %></td></tr><% } %>
+        <% if (!viewMedicine.batches.length) { %><tr><td colspan="5" class="muted">No batch records found.</td></tr><% } %></tbody>
+    </table></div>
+</section>
+<% } %>
