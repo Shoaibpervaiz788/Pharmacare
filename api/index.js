@@ -18,6 +18,8 @@ import {
     resolveGoogleRedirectUri
 } from './auth-config.js';
 import { imageDimensions, imageType, money, taxAmount, validDate } from './helpers.js';
+import { mysqlConnectionOptions, resolveDbConfig } from './db-config.js';
+import { ensureDatabase } from './bootstrap.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -43,15 +45,14 @@ if (!googleOAuthClient) {
     console.warn(`Google sign-in is disabled; configure ${missingGoogleSettings.join(', ')}.`);
 }
 
+const dbConfig = resolveDbConfig();
 const configProblems = [];
 if (process.env.NODE_ENV !== 'test') {
     if (!sessionSecret || Buffer.byteLength(sessionSecret) < 32) {
         configProblems.push('SESSION_SECRET (must contain at least 32 characters)');
     }
-    if (isProduction) {
-        for (const name of ['DB_HOST', 'DB_NAME', 'DB_USER']) {
-            if (!process.env[name]?.trim()) configProblems.push(name);
-        }
+    if (isProduction && !dbConfig.configured) {
+        configProblems.push('Database connection (add the TiDB Cloud integration in Vercel, or set DB_HOST, DB_NAME, DB_USER and DB_PASS)');
     }
 }
 if (configProblems.length && !isProduction) {
@@ -62,28 +63,14 @@ if (configProblems.length) {
 }
 
 const pool = mysql.createPool({
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT || 3306),
-    database: process.env.DB_NAME || 'pharmacare',
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASS || '',
+    ...mysqlConnectionOptions(dbConfig),
     dateStrings: true,
     waitForConnections: true,
     connectionLimit: 5,
     maxIdle: 2,
     idleTimeout: 60000,
     queueLimit: 0,
-    enableKeepAlive: true,
-    ...(process.env.DB_SSL === 'true'
-        ? {
-            ssl: {
-                rejectUnauthorized: true,
-                ...(process.env.DB_SSL_CA
-                    ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') }
-                    : {})
-            }
-        }
-        : {})
+    enableKeepAlive: true
 });
 
 const app = express();
@@ -159,6 +146,25 @@ app.use((req, res, next) => {
         configProblems.map((item) => `<li><code>${item}</code></li>`).join('') +
         '</ul></body>'
     );
+});
+let databaseReady = null;
+app.use(async (req, res, next) => {
+    if (process.env.NODE_ENV === 'test' || configProblems.length) return next();
+    try {
+        databaseReady ??= ensureDatabase(pool);
+        await databaseReady;
+        next();
+    } catch (error) {
+        databaseReady = null;
+        console.error('Database is not ready:', error);
+        res.status(503).type('html').send(
+            '<!doctype html><meta charset="utf-8"><title>Database unavailable</title>' +
+            '<body style="font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 1rem;line-height:1.6">' +
+            '<h1>Database unavailable</h1><p>PharmaCare could not connect to its database' +
+            (error?.code ? ` (<code>${String(error.code).replace(/[^A-Z0-9_]/gi, '')}</code>)` : '') +
+            '. Check the database variables in Vercel, then reload this page.</p></body>'
+        );
+    }
 });
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 2000 }));

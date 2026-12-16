@@ -10,8 +10,9 @@
     "start": "node server.js",
     "create-admin": "node scripts/create_admin.js",
     "build": "node --check api/index.js && node --check scripts/create_admin.js && node scripts/build.js",
-    "vercel-build": "npm run build",
-    "test": "node --test"
+    "vercel-build": "npm run build && node scripts/setup_db.js",
+    "test": "node --test",
+    "setup-db": "node scripts/setup_db.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
