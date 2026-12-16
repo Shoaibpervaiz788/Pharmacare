@@ -43,9 +43,22 @@ if (!googleOAuthClient) {
     console.warn(`Google sign-in is disabled; configure ${missingGoogleSettings.join(', ')}.`);
 }
 
-if (process.env.NODE_ENV !== 'test' &&
-    (!sessionSecret || Buffer.byteLength(sessionSecret) < 32)) {
-    throw new Error('SESSION_SECRET must contain at least 32 characters.');
+const configProblems = [];
+if (process.env.NODE_ENV !== 'test') {
+    if (!sessionSecret || Buffer.byteLength(sessionSecret) < 32) {
+        configProblems.push('SESSION_SECRET (must contain at least 32 characters)');
+    }
+    if (isProduction) {
+        for (const name of ['DB_HOST', 'DB_NAME', 'DB_USER']) {
+            if (!process.env[name]?.trim()) configProblems.push(name);
+        }
+    }
+}
+if (configProblems.length && !isProduction) {
+    throw new Error(`Missing configuration: ${configProblems.join(', ')}`);
+}
+if (configProblems.length) {
+    console.error(`PharmaCare is missing configuration: ${configProblems.join(', ')}`);
 }
 
 const pool = mysql.createPool({
@@ -136,6 +149,17 @@ app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(root, 'views'));
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+    if (!configProblems.length) return next();
+    res.status(503).type('html').send(
+        '<!doctype html><meta charset="utf-8"><title>Setup required</title>' +
+        '<body style="font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 1rem;line-height:1.6">' +
+        '<h1>Setup required</h1><p>PharmaCare is deployed but these environment variables are missing or invalid. ' +
+        'Add them in Vercel under Project Settings &rarr; Environment Variables, then redeploy:</p><ul>' +
+        configProblems.map((item) => `<li><code>${item}</code></li>`).join('') +
+        '</ul></body>'
+    );
+});
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 2000 }));
 app.use(express.json({ limit: '1mb' }));
